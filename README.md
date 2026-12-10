@@ -17,12 +17,7 @@ main.c - final implementation of the assignment with int run as a subfunction of
 
 Makefile - simple makefile;
 
-Compilation:
-
-From the repository root, run `make -C src tudo` to build `bin/knn`
-and `make -C src faxina` to remove generated files.
-
-Usage
+Usage:
 
     ./bin/knn -t train.txt -v test.txt -k K [-n min-max|z-score] [-d] [-c]
 

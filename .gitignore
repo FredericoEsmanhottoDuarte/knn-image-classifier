@@ -2,6 +2,7 @@
 /build/
 /generated/
 /results/
+/src/knn
 /classification/src/knn
 /feature-extraction/src/lbp
 *.o
