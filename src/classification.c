@@ -117,7 +117,8 @@ int classify (int k, distance_node *vector, char **dis_class) {
 }
 
 int classifier (int k, image_histogram_vector *test,
-                image_histogram_vector *training, int detailed, int c) {
+                image_histogram_vector *training, int detailed,
+                int show_confusion_matrix) {
   if (!test || !training || !test->count || !training->count ||
       k <= 0 || (uint32_t)k > training->count) {
     fprintf(stderr, "Invalid argument in classifier\n");
@@ -129,29 +130,49 @@ int classifier (int k, image_histogram_vector *test,
     return 1;
   }
 
-	int class_quantity = (int)test->count + (int)training->count;
-
-	char **classes = calloc(class_quantity, sizeof(*classes));
-
-	int n = 0;
-	for (uint32_t i = 0; i < test->count; i++) {
-		if (add_class(test->vector[i].class_name, classes, &n))
-			free(classes);
-	}
-
-	for (uint32_t i = 0; i < training->count; i++) {
-		if (add_class(training->vector[i].class_name, classes, &n))
-			free(classes);
-	}
-
-	struct matriz_confusao *self = cria_matriz_confusao(n);
-
   // Reuse the same neighbour array for every test image.
   distance_node *vector = malloc((size_t)k * sizeof(distance_node));
 
   if (!vector) {
     fprintf(stderr, "Error allocating neighbours in classifier\n");
     return 1;
+  }
+
+  char **classes = NULL;
+  struct matriz_confusao *matrix = NULL;
+  int class_count = 0;
+  int status = 1;
+
+  if (show_confusion_matrix) {
+    uint64_t capacity = (uint64_t)test->count + training->count;
+    if (capacity > SIZE_MAX / sizeof(*classes)) {
+      fprintf(stderr, "Class list is too large\n");
+      goto cleanup;
+    }
+
+    classes = malloc((size_t)capacity * sizeof(*classes));
+    if (!classes) {
+      fprintf(stderr, "Error allocating class list\n");
+      goto cleanup;
+    }
+
+    const image_histogram_vector *datasets[] = {test, training};
+    for (size_t dataset = 0; dataset < sizeof(datasets) / sizeof(*datasets);
+         dataset++) {
+      for (uint32_t i = 0; i < datasets[dataset]->count; i++) {
+        if (add_class(datasets[dataset]->vector[i].class_name, classes,
+                      &class_count)) {
+          fprintf(stderr, "Error adding class to confusion matrix\n");
+          goto cleanup;
+        }
+      }
+    }
+
+    matrix = cria_matriz_confusao(class_count);
+    if (!matrix) {
+      fprintf(stderr, "Error allocating confusion matrix\n");
+      goto cleanup;
+    }
   }
 
   uint32_t correct = 0;
@@ -162,17 +183,18 @@ int classifier (int k, image_histogram_vector *test,
     if (nearest_vectors(k, i, vector, test, training) ||
         classify(k, vector, &dis_class)) {
       fprintf(stderr, "Error classifying test image %u\n", i);
-      free(vector);
-      return 1;
+      goto cleanup;
     }
-	
-	int real = class_index(test->vector[i].class_name, classes, n);
-	int predita = class_index(dis_class, classes, n);
 
-	if(atualiza_matriz_confusao(self, real, predita)) {
-		free(classes);
-		destroi_matriz_confusao(self);
-	}
+    if (matrix) {
+      int actual = class_index(test->vector[i].class_name, classes, class_count);
+      int predicted = class_index(dis_class, classes, class_count);
+
+      if (atualiza_matriz_confusao(matrix, actual, predicted)) {
+        fprintf(stderr, "Error updating confusion matrix\n");
+        goto cleanup;
+      }
+    }
 
     // Compare the predicted class with the real class.
     int result = strcmp(test->vector[i].class_name,
@@ -188,15 +210,18 @@ int classifier (int k, image_histogram_vector *test,
     }
   }
 
-	if (c) 
-		imprime_matriz_confusao(self, classes);
-
-
+  if (matrix)
+    imprime_matriz_confusao(matrix, classes);
 
   // Accuracy is the percentage of correctly classified images.
   printf("Acuracia = %.1f%%\n",
          100.0 * (double)correct / (double)test->count);
 
+  status = 0;
+
+cleanup:
+  destroi_matriz_confusao(matrix);
+  free(classes);
   free(vector);
-  return 0;
+  return status;
 }

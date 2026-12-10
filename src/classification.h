@@ -37,9 +37,10 @@ int classify (int k, distance_node *vector, char **dis_class);
 
 
 // Runs the classification for every image in the image_histogram_vector
-// test, calculates how many images are correct, and goes through detailed
-// mode if so required.
+// test and reports accuracy, with optional per-image results and a confusion
+// matrix.
 int classifier (int k, image_histogram_vector *test,
-                image_histogram_vector *training, int detailed, int c);
+                image_histogram_vector *training, int detailed,
+                int show_confusion_matrix);
 
 #endif

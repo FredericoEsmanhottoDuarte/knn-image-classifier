@@ -1,2 +1,15 @@
+/bin/
+/build/
+/generated/
+/results/
+/classification/src/knn
+/feature-extraction/src/lbp
+*.o
+*.d
+*.tmp
+*.swp
+*~
+core
+core.*
 bin/
 *.o

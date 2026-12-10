@@ -14,9 +14,9 @@ int parse_arguments (int argc, char **argv, arguments *self) {
     if (strcmp(argv[i], "-d") == 0) {
       self->detailed = 1;
     }
-    if (strcmp(argv[i], "-c") == 0) {
-	self->c = 1;
-	}
+    else if (strcmp(argv[i], "-c") == 0) {
+      self->c = 1;
+    }
     else if (i + 1 >= argc) {
       fprintf(stderr, "Missing value for option %s\n", argv[i]);
       return 1;

@@ -81,7 +81,7 @@ int main (int argc, char **argv) {
   if (parse_arguments(argc, argv, &args)) {
     fprintf(stderr, "Usage: %s -t train.txt -v test.txt -k K\n",
             argv[0]);
-    fprintf(stderr, "       [-n min-max|z-score] [-d]\n");
+    fprintf(stderr, "       [-n min-max|z-score] [-d] [-c]\n");
     return 1;
   }
 
