@@ -1,5 +1,5 @@
 Autorship:
-Frederico Esmanhotto Duarte (20250459)
+Frederico Esmanhotto Duarte
 
 Files:
 
